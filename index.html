@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>共通テスト風 縦長マークシート (A4横・100問)</title>
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 0;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+            font-size: 10pt;
+            color: #111;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            background-color: #555;
+            display: flex;
+            justify-content: center;
+        }
+
+        .page-container {
+            position: relative;
+            width: 297mm; /* A4横の幅 */
+            height: 210mm; /* A4横の高さ */
+            box-sizing: border-box;
+            margin: 20px auto;
+            padding: 6mm 20mm; /* ID欄を入れるため上下の余白を少し縮小 */
+            background-color: #ffffff;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            page-break-after: always;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        @media print {
+            body { background-color: transparent; }
+            .page-container { margin: 0; box-shadow: none; width: 297mm; height: 210mm; }
+        }
+
+        .alignment-mark {
+            position: absolute;
+            width: 8mm;
+            height: 8mm;
+            background-color: #000;
+        }
+        .mark-top-left      { top: 8mm; left: 8mm; }
+        .mark-top-right     { top: 8mm; right: 8mm; }
+        .mark-bottom-left   { bottom: 8mm; left: 8mm; }
+        .mark-bottom-right  { bottom: 8mm; right: 8mm; }
+
+        .header-container {
+            display: flex; justify-content: flex-start; align-items: flex-end;
+            margin-top: 0; margin-bottom: 3mm; width: 100%; height: 42mm; flex-shrink: 0;
+            padding-left: 2mm;
+        }
+        .header-info {
+            display: flex; flex-direction: column; justify-content: space-between;
+            height: 100%; padding-bottom: 1mm; margin-left: 20mm;
+        }
+        .header-title {
+            font-size: 14pt; font-weight: bold; white-space: nowrap; letter-spacing: 1px;
+            line-height: 1.4;
+        }
+        .header-top-group { display: flex; flex-direction: column; }
+        .input-row { display: flex; align-items: flex-end; margin-top: 3mm; }
+        
+        .test-name-input { 
+            width: 100mm; /* ラベルを消した分、下線を少し長くしました */
+            border: none;
+            border-bottom: 1.5px solid #000; 
+            height: 6mm; 
+            background-color: transparent;
+            font-size: 11pt;
+            font-family: inherit;
+            outline: none; /* クリック時の枠線を消す */
+            padding: 0; /* タイトルと左端をピッタリ合わせるため余白を0に */
+            color: #111;
+        }
+        
+        .name-field { display: flex; align-items: flex-end; margin-bottom: 10mm; }
+        .name-label { font-size: 10pt; font-family: "MS Mincho", serif; margin-right: 1.5mm; padding-bottom: 1mm; white-space: nowrap; }
+        .name-line { width: 65mm; border-bottom: 1.5px solid #000; height: 6mm; }
+
+        @media print {
+            .test-name-input::placeholder { color: transparent; }
+        }
+
+        .id-table-horiz { border-collapse: collapse; height: 36mm; }
+        .id-label-horiz { font-size: 8pt; font-family: "MS Mincho", serif; font-weight: normal; border: 1px solid #000; text-align: center; width: 8mm; }
+        .id-write-horiz { border: 1px solid #000; width: 6mm; text-align: center; background-color: transparent; }
+        .id-mark-cell-horiz { border: none; padding-left: 2mm; vertical-align: middle; }
+        .id-mark-container { display: flex; align-items: center; height: 100%; }
+        
+        .id-mark-box { display: flex; justify-content: center; align-items: center; width: 5.4mm; height: 100%; }
+        .id-capsule-horiz {
+            width: 2.6mm; height: 4.0mm; display: flex; justify-content: center; align-items: center;
+            font-family: "Helvetica Neue", Arial, sans-serif; font-size: 5.5pt; color: #666; background-color: transparent; position: relative;
+        }
+        .id-capsule-horiz::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 0.8mm;
+            border-top: 1px solid #666; border-left: 1px solid #666; border-right: 1px solid #666; box-sizing: border-box;
+        }
+        .id-capsule-horiz::after {
+            content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 0.8mm;
+            border-bottom: 1px solid #666; border-left: 1px solid #666; border-right: 1px solid #666; box-sizing: border-box;
+        }
+
+        .main-layout-table { width: 250mm; border-collapse: collapse; table-layout: fixed; flex-grow: 1; margin: 0 auto;}
+        .main-layout-table > tbody > tr > td { vertical-align: top; width: 62.5mm; padding-right: 3mm; box-sizing: border-box; }
+        .main-layout-table > tbody > tr > td:last-child { padding-right: 0; }
+
+        .col-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        
+        .q-row { height: 5.8mm; box-sizing: border-box; }
+        
+        .q-num {
+            font-weight: bold; text-align: right; padding: 0 2mm 0 0;
+            font-size: 9pt; vertical-align: middle; box-sizing: border-box; width: 7mm;
+        }
+        .mark-cell { vertical-align: middle; padding: 0; }
+
+        .mark-container {
+            display: inline-flex; align-items: center; padding: 0;
+            height: 100%; flex-wrap: nowrap; background-color: transparent; box-sizing: border-box;
+        }
+
+        .mark-box {
+            display: flex; justify-content: center; align-items: center;
+            width: 5.4mm; height: 100%; box-sizing: border-box;
+        }
+        
+        .mark-capsule {
+            width: 2.6mm; height: 4.0mm; 
+            display: flex; justify-content: center; align-items: center;
+            font-family: "Helvetica Neue", Arial, sans-serif; font-size: 5.5pt;
+            color: #666; background-color: transparent; flex-shrink: 0; position: relative;
+        }
+        
+        .mark-capsule::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 0.8mm;
+            border-top: 1px solid #666; border-left: 1px solid #666; border-right: 1px solid #666; box-sizing: border-box;
+        }
+
+        .mark-capsule::after {
+            content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 0.8mm;
+            border-bottom: 1px solid #666; border-left: 1px solid #666; border-right: 1px solid #666; box-sizing: border-box;
+        }
+        
+        .spacer-row { height: 2.0mm; }
+    </style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+    function generateIdBlockHorizontal() {
+        const choices = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+        let marksHtml = '<div class="id-mark-container">';
+        choices.forEach(c => {
+            marksHtml += `<div class="id-mark-box"><div class="id-capsule-horiz">${c}</div></div>`;
+        });
+        marksHtml += '</div>';
+
+        return `
+            <tr>
+                <td class="id-label-horiz">学年</td>
+                <td class="id-write-horiz"></td>
+                <td class="id-mark-cell-horiz">${marksHtml}</td>
+            </tr>
+            <tr>
+                <td class="id-label-horiz" rowspan="2">組</td>
+                <td class="id-write-horiz"></td>
+                <td class="id-mark-cell-horiz">${marksHtml}</td>
+            </tr>
+            <tr>
+                <td class="id-write-horiz"></td>
+                <td class="id-mark-cell-horiz">${marksHtml}</td>
+            </tr>
+            <tr>
+                <td class="id-label-horiz" rowspan="2">番号</td>
+                <td class="id-write-horiz"></td>
+                <td class="id-mark-cell-horiz">${marksHtml}</td>
+            </tr>
+            <tr>
+                <td class="id-write-horiz"></td>
+                <td class="id-mark-cell-horiz">${marksHtml}</td>
+            </tr>
+        `;
+    }
+
+    function createRow(qNum) {
+        const choices = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+        let marks = '';
+        choices.forEach(c => {
+            marks += `<div class="mark-box"><div class="mark-capsule">${c}</div></div>`;
+        });
+        return `<tr class="q-row"><td class="q-num">${qNum}</td><td class="mark-cell"><div class="mark-container">${marks}</div></td></tr>`;
+    }
+
+    function generatePage() {
+        let colsHtml = ['', '', '', ''];
+        
+        for (let col = 0; col < 4; col++) {
+            let startNum = col * 25 + 1;
+            let endNum = startNum + 24;
+            for (let i = startNum; i <= endNum; i++) {
+                colsHtml[col] += createRow(i);
+                if (i % 5 === 0 && i !== endNum) {
+                    colsHtml[col] += `<tr class="spacer-row"><td colspan="2"></td></tr>`;
+                }
+            }
+        }
+
+        return `
+        <div class="page-container">
+            <div class="alignment-mark mark-top-left"></div><div class="alignment-mark mark-top-right"></div>
+            <div class="alignment-mark mark-bottom-left"></div><div class="alignment-mark mark-bottom-right"></div>
+
+            <div class="header-container">
+                <table class="id-table-horiz">
+                    <tbody>
+                        ${generateIdBlockHorizontal()}
+                    </tbody>
+                </table>
+
+                <div class="header-info">
+                    <div class="header-top-group">
+                        <div class="header-title"><div>解答用紙（マークシート）</div></div>
+                        <div class="input-row">
+                            <input type="text" class="test-name-input" placeholder="ここに試験名を入力">
+                        </div>
+                    </div>
+                    <div class="name-field">
+                        <div class="name-label">氏名</div><div class="name-line"></div>
+                    </div>
+                </div>
+            </div>
+
+            <table class="main-layout-table">
+                <tr>
+                    <td><table class="col-table"><tbody>${colsHtml[0]}</tbody></table></td>
+                    <td><table class="col-table"><tbody>${colsHtml[1]}</tbody></table></td>
+                    <td><table class="col-table"><tbody>${colsHtml[2]}</tbody></table></td>
+                    <td><table class="col-table"><tbody>${colsHtml[3]}</tbody></table></td>
+                </tr>
+            </table>
+        </div>
+        `;
+    }
+    
+    document.getElementById('app').innerHTML = generatePage();
+</script>
+</body>
+</html>
